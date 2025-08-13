@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>เกมถอดรหัสภาพ</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #e0f2fe; /* Light blue background */
+        }
+        /* Custom styles for buttons and other elements */
+        .btn-green {
+            background-color: #4CAF50;
+        }
+        .btn-green:hover {
+            background-color: #45a049;
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center min-h-screen p-4">
+    <div id="game-container" class="bg-white p-8 md:p-12 rounded-3xl shadow-2xl w-full max-w-xl text-center border-4 border-blue-400">
+
+        <!-- Game Title and Score -->
+        <h1 class="text-4xl md:text-5xl font-extrabold text-blue-800 mb-2 tracking-wide">
+            เกมถอดรหัสภาพ
+        </h1>
+        <p class="text-lg text-gray-600 mb-4">
+            ใช้ตารางรหัสลับเพื่อถอดรหัสคำศัพท์
+        </p>
+        <div class="mb-6 text-2xl font-bold text-gray-700">
+            คะแนน: <span id="score-display">0</span> / 10
+        </div>
+        
+        <!-- Key Table (ตารางรหัสลับ) -->
+        <div class="mb-10 p-6 bg-blue-100 rounded-2xl border-2 border-blue-300">
+            <h2 class="text-2xl font-bold text-blue-700 mb-4">ตารางรหัสลับ</h2>
+            <div class="grid grid-cols-6 gap-4">
+                <div class="flex flex-col items-center justify-center p-3 rounded-xl bg-white shadow-md">
+                    <span class="text-3xl">🍎</span>
+                    <span class="mt-2 text-xl font-bold text-gray-800">ก</span>
+                </div>
+                <div class="flex flex-col items-center justify-center p-3 rounded-xl bg-white shadow-md">
+                    <span class="text-3xl">🌳</span>
+                    <span class="mt-2 text-xl font-bold text-gray-800">อ</span>
+                </div>
+                <div class="flex flex-col items-center justify-center p-3 rounded-xl bg-white shadow-md">
+                    <span class="text-3xl">💧</span>
+                    <span class="mt-2 text-xl font-bold text-gray-800">ด</span>
+                </div>
+                <div class="flex flex-col items-center justify-center p-3 rounded-xl bg-white shadow-md">
+                    <span class="text-3xl">🌟</span>
+                    <span class="mt-2 text-xl font-bold text-gray-800">ข</span>
+                </div>
+                <div class="flex flex-col items-center justify-center p-3 rounded-xl bg-white shadow-md">
+                    <span class="text-3xl">💡</span>
+                    <span class="mt-2 text-xl font-bold text-gray-800">ไ</span>
+                </div>
+                <div class="flex flex-col items-center justify-center p-3 rounded-xl bg-white shadow-md">
+                    <span class="text-3xl">🔔</span>
+                    <span class="mt-2 text-xl font-bold text-gray-800">่</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Puzzle Section -->
+        <div id="puzzle-section">
+            <h2 class="text-3xl font-bold text-blue-700 mb-4">โจทย์</h2>
+            <div id="puzzle-display" class="flex justify-center items-center h-20 bg-yellow-100 rounded-xl border-2 border-yellow-300 text-5xl md:text-6xl space-x-4 p-4 shadow-inner">
+                <!-- Symbols will be displayed here -->
+            </div>
+            
+            <!-- User Input -->
+            <div class="flex flex-col items-center space-y-4 mt-8">
+                <input type="text" id="user-input" placeholder="พิมพ์คำตอบที่นี่" class="w-full md:w-3/4 p-4 text-center text-xl rounded-xl border-2 border-gray-300 focus:outline-none focus:ring-4 focus:ring-blue-300 transition-all">
+                <div id="feedback-message" class="text-2xl font-semibold mt-4 h-8"></div>
+                <div class="flex space-x-4 w-full md:w-auto mt-4">
+                    <button id="check-button" disabled class="w-1/2 md:w-auto flex-1 px-8 py-4 bg-gray-400 text-white font-bold rounded-full text-xl shadow-lg transition-transform duration-200">
+                        ตรวจสอบ
+                    </button>
+                    <!-- "โจทย์ใหม่" button is removed for automatic flow -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Game Over Section (hidden initially) -->
+        <div id="game-over-section" class="hidden">
+            <h2 class="text-4xl font-extrabold text-blue-700 mb-4">เกมจบแล้ว!</h2>
+            <div id="final-score-message" class="text-3xl font-bold mb-8"></div>
+            <button id="restart-button" class="px-8 py-4 btn-green text-white font-bold rounded-full text-xl shadow-lg transform transition-transform duration-200 hover:scale-105">
+                เล่นใหม่
+            </button>
+        </div>
+
+    </div>
+
+    <!-- JavaScript for Game Logic -->
+    <script>
+        // กำหนดชุดโจทย์และคำตอบ (เพิ่มโจทย์ใหม่พร้อมสัญลักษณ์สำหรับวรรณยุกต์)
+        let puzzles = [
+            { symbols: ['🍎', '🌳', '💧'], answer: 'กอด' },
+            { symbols: ['🌟', '🌳'], answer: 'ขอ' },
+            { symbols: ['💡', '🍎', '🔔'], answer: 'ไก่' },
+            { symbols: ['💧', '🍎'], answer: 'ดก' },
+            { symbols: ['🌟', '🌳', '💧'], answer: 'ขอด' },
+            { symbols: ['💡', '🌟', '🔔'], answer: 'ไข่' },
+            { symbols: ['💧', '💡'], answer: 'ใด' },
+            { symbols: ['🌟', '💧'], answer: 'ขด' },
+            { symbols: ['🌳', '🍎'], answer: 'อก' },
+            { symbols: ['🍎', '🌟'], answer: 'กข' },
+            { symbols: ['🌟', '🍎', '🔔'], answer: 'ไข่' },
+            { symbols: ['💡', '🌳'], answer: 'ไอ' },
+            { symbols: ['🍎', '💧'], answer: 'กด' },
+            { symbols: ['💧', '🌳', '💧'], answer: 'ดอด' },
+            { symbols: ['🌟', '💡', '🔔'], answer: 'ไข้' },
+            { symbols: ['🍎', '💡'], answer: 'ไก' },
+            { symbols: ['💧', '🌳'], answer: 'ดอ' },
+            { symbols: ['💡', '💧'], answer: 'ได' },
+            { symbols: ['🌳', '🌟', '💧'], answer: 'อขอ' },
+            { symbols: ['🌟', '🌳', '🔔'], answer: 'ข้อ' }
+        ];
+
+        let currentPuzzleIndex = 0;
+        let score = 0;
+        let puzzlesCompleted = 0;
+        const maxPuzzles = 10;
+        let autoCheckTimer = null;
+        let currentPuzzle = null;
+
+        // อ้างอิงถึง Element ต่างๆ บนหน้าเว็บ
+        const gameContainer = document.getElementById('game-container');
+        const puzzleSection = document.getElementById('puzzle-section');
+        const gameOverSection = document.getElementById('game-over-section');
+        const puzzleDisplay = document.getElementById('puzzle-display');
+        const userInput = document.getElementById('user-input');
+        const feedbackMessage = document.getElementById('feedback-message');
+        const scoreDisplay = document.getElementById('score-display');
+        const checkButton = document.getElementById('check-button');
+        const restartButton = document.getElementById('restart-button');
+        const finalScoreMessage = document.getElementById('final-score-message');
+
+        // ฟังก์ชันสำหรับสับเปลี่ยนลำดับโจทย์
+        function shuffle(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+        }
+        
+        // ฟังก์ชันสำหรับแสดงโจทย์ใหม่
+        function showNewPuzzle() {
+            if (puzzlesCompleted >= maxPuzzles) {
+                endGame();
+                return;
+            }
+
+            // เลือกโจทย์จาก array ตาม index
+            currentPuzzle = puzzles[puzzlesCompleted];
+            
+            // ล้างหน้าจอและช่องใส่คำตอบ
+            puzzleDisplay.innerHTML = '';
+            userInput.value = '';
+            feedbackMessage.textContent = '';
+            
+            // แสดงสัญลักษณ์ของโจทย์
+            currentPuzzle.symbols.forEach(symbol => {
+                const span = document.createElement('span');
+                span.textContent = symbol;
+                puzzleDisplay.appendChild(span);
+            });
+
+            // เปิดใช้งาน input
+            userInput.disabled = false;
+            userInput.focus();
+        }
+
+        // ฟังก์ชันสำหรับตรวจสอบคำตอบ
+        function checkAnswer() {
+            if (autoCheckTimer) {
+                clearTimeout(autoCheckTimer);
+            }
+            
+            userInput.disabled = true;
+            const userAnswer = userInput.value.trim();
+            const correctAnswer = currentPuzzle.answer;
+
+            if (userAnswer === correctAnswer) {
+                feedbackMessage.textContent = 'ถูกต้อง!';
+                feedbackMessage.className = 'text-2xl font-semibold mt-4 h-8 text-green-600';
+                score++;
+            } else {
+                feedbackMessage.textContent = `ผิด! คำตอบคือ "${correctAnswer}"`;
+                feedbackMessage.className = 'text-2xl font-semibold mt-4 h-8 text-red-600';
+            }
+
+            // อัปเดตคะแนนและจำนวนโจทย์ที่ทำเสร็จ
+            scoreDisplay.textContent = score;
+            puzzlesCompleted++;
+
+            // หน่วงเวลาเล็กน้อยก่อนไปโจทย์ใหม่ เพื่อให้ผู้ใช้เห็นผลลัพธ์
+            setTimeout(showNewPuzzle, 2000);
+        }
+
+        // ฟังก์ชันสำหรับจบเกม
+        function endGame() {
+            puzzleSection.classList.add('hidden');
+            gameOverSection.classList.remove('hidden');
+            finalScoreMessage.textContent = `คุณทำคะแนนได้ ${score} จาก ${maxPuzzles} ข้อ`;
+        }
+
+        // ฟังก์ชันสำหรับเริ่มเกมใหม่
+        function restartGame() {
+            score = 0;
+            puzzlesCompleted = 0;
+            scoreDisplay.textContent = score;
+            shuffle(puzzles); // สับเปลี่ยนโจทย์ใหม่ทุกครั้งที่เริ่มเกมใหม่
+            
+            gameOverSection.classList.add('hidden');
+            puzzleSection.classList.remove('hidden');
+            showNewPuzzle();
+        }
+
+        // เพิ่ม Event Listener สำหรับการพิมพ์ในช่อง input
+        userInput.addEventListener('input', () => {
+            // ล้าง timer เก่าก่อนเพื่อเริ่มนับใหม่
+            if (autoCheckTimer) {
+                clearTimeout(autoCheckTimer);
+            }
+            // ตั้งเวลา 3 วินาทีเพื่อตรวจสอบคำตอบอัตโนมัติ
+            autoCheckTimer = setTimeout(checkAnswer, 3000);
+        });
+        
+        // เพิ่ม Event Listener สำหรับการกด Enter ในช่อง input
+        userInput.addEventListener('keydown', (event) => {
+            if (event.key === 'Enter') {
+                checkAnswer();
+            }
+        });
+
+        // Event Listener สำหรับปุ่มเริ่มเกมใหม่
+        restartButton.addEventListener('click', restartGame);
+
+        // เริ่มต้นเกมเมื่อโหลดหน้าเว็บ
+        showNewPuzzle();
+    </script>
+</body>
+</html>
